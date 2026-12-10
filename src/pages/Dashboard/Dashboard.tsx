@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 
+import ScoreCard from '../../components/cards/ScoreCard';
 import WeatherCard from '../../components/cards/WeatherCard';
 import { LOCAL_PADRAO } from '../../config/app';
+import { calcularIndice } from '../../services/score/calcularIndice';
 import { buscarCondicoesAtuais } from '../../services/weather/openMeteo';
 import type { CondicoesAtuais, ErroApi } from '../../types';
 
@@ -38,7 +40,7 @@ export default function Dashboard() {
         Condições atuais para {LOCAL_PADRAO.nome}.
       </p>
 
-      <div className="mt-6 max-w-2xl">
+      <div className="mt-6 grid max-w-4xl gap-4 lg:grid-cols-2">
         {estado.fase === 'carregando' && (
           <div className="rounded-xl bg-marinho-800 p-6 text-slate-400">
             Carregando condições...
@@ -46,7 +48,7 @@ export default function Dashboard() {
         )}
 
         {estado.fase === 'erro' && (
-          <div className="rounded-xl border border-red-900 bg-red-950 p-6">
+          <div className="rounded-xl border border-red-900 bg-red-950 p-6 lg:col-span-2">
             <p className="text-sm font-semibold text-red-300">
               Não foi possível carregar as condições
             </p>
@@ -55,11 +57,17 @@ export default function Dashboard() {
         )}
 
         {estado.fase === 'ok' && (
-          <WeatherCard
-            dados={estado.dados}
-            origem={estado.origem}
-            nomeLocal={LOCAL_PADRAO.nome}
-          />
+          <>
+            <ScoreCard
+              indice={calcularIndice(estado.dados)}
+              nomeLocal={LOCAL_PADRAO.nome}
+            />
+            <WeatherCard
+              dados={estado.dados}
+              origem={estado.origem}
+              nomeLocal={LOCAL_PADRAO.nome}
+            />
+          </>
         )}
       </div>
     </div>
