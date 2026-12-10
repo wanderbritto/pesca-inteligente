@@ -1,0 +1,27 @@
+# Dependências instaladas pelo npm
+node_modules/
+
+# Pasta gerada na compilação
+dist/
+dist-ssr/
+
+# Variáveis de ambiente e segredos — NUNCA versionar
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Arquivos do sistema Windows
+Thumbs.db
+Desktop.ini
+
+# Configurações locais do VS Code
+.vscode/*
+!.vscode/extensions.json
+
+# Cache de compilação
+*.tsbuildinfo
+.cache/
