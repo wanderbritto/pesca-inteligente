@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 
+import AstronomyCard from '../../components/cards/AstronomyCard';
 import ScoreCard from '../../components/cards/ScoreCard';
 import WeatherCard from '../../components/cards/WeatherCard';
 import { LOCAL_PADRAO } from '../../config/app';
+import { calcularAstronomia } from '../../services/astronomy/astronomia';
 import { calcularIndice } from '../../services/score/calcularIndice';
 import { buscarCondicoesAtuais } from '../../services/weather/openMeteo';
 import type { CondicoesAtuais, ErroApi } from '../../types';
@@ -32,6 +34,8 @@ export default function Dashboard() {
       ativo = false;
     };
   }, []);
+
+  const astronomia = calcularAstronomia(new Date(), LOCAL_PADRAO);
 
   return (
     <div className="p-6">
@@ -69,6 +73,8 @@ export default function Dashboard() {
             />
           </>
         )}
+
+        <AstronomyCard dados={astronomia} />
       </div>
     </div>
   );
