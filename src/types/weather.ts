@@ -38,19 +38,6 @@ export interface CondicoesAtuais {
   atualizadoEm: Date;
 }
 
-/** Um ponto da previsão hora a hora. */
-export interface PrevisaoHoraria {
-  hora: Date;
-  temperatura: number;
-  velocidadeVento: number;
-  rajada: number;
-  direcaoVento: number;
-  precipitacao: number;
-  /** Probabilidade de chuva, de 0 a 100. */
-  probabilidadeChuva: number;
-  codigoTempo: number;
-}
-
 /** Um dia da previsão diária. */
 export interface PrevisaoDiaria {
   data: Date;
