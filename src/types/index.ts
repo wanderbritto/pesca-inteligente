@@ -10,3 +10,5 @@ export type {
 export type { FatorIndice, IndicePesca } from './score';
 
 export type { TipoErroApi, ErroApi, ResultadoApi } from './api';
+
+export type * from './forecast';
