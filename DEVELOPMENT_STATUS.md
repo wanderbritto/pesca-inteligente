@@ -1,17 +1,18 @@
 # STATUS DO DESENVOLVIMENTO
 
-Última atualização: 10/12/2026
+Última atualização: 11/12/2026
 
 ## Versão do projeto
-v0.3.0 — Etapa 3 concluída
+v0.4.0 — Etapa 4 concluída
 
 ## Etapas concluídas
 - [x] Etapa 1 — Preparação do ambiente — 10/12/2026
 - [x] Etapa 2 — Estrutura inicial — 10/12/2026
 - [x] Etapa 3 — Tipos e camada de dados — 10/12/2026
+- [x] Etapa 4 — Astronomia local — 11/12/2026
 
 ## Etapa em andamento
-Etapa 4 — Astronomia local
+Etapa 5 — Previsão horária e diária
 
 ## Stack e versões instaladas
 - Node: v24.16.0 (LTS) | npm: 11.13.0 | Git: 2.54.0
@@ -21,12 +22,13 @@ Etapa 4 — Astronomia local
 - ESLint: 10.15.0
 
 ## O que já funciona
-- Dashboard com condições reais da Open-Meteo para Vitória - ES
+- Dashboard com índice de pesca e condições reais da Open-Meteo
+- Índice 0–100 com 7 fatores ponderados (vento, rajada, pressão, chuva, nuvens, lua, luz)
+- Astronomia calculada no dispositivo, sem rede (sol e fases da lua)
+- Tela de Condições com detalhamento completo e botão de atualizar
 - Cliente HTTP central com timeout de 10s, cache em memória e erros em português
-- Índice de pesca 0–100 com 5 fatores ponderados e explicação por fator
-- Card de condições (temperatura, vento, rajada, umidade, pressão, nuvens, chuva)
 - 7 rotas navegáveis com sidebar e destaque do item ativo
-- Estado de erro testado em modo Offline (card vermelho, sem tela branca)
+- Estados de erro testados (card vermelho, nunca tela branca)
 
 ## Decisões técnicas tomadas
 - Arquitetura frontend puro, sem backend próprio
@@ -36,14 +38,15 @@ Etapa 4 — Astronomia local
 - `erasableSyntaxOnly`: proibido enum — usar union types
 - `verbatimModuleSyntax`: obrigatório `import type`
 - Serviços devolvem `ResultadoApi<T>` (union discriminada), nunca lançam exceção
-- Funções de cálculo são puras (sem rede, sem estado) para permitir testes na Etapa 7
+- Cálculos puros (sem rede, sem estado) para permitir testes na Etapa 7
 - Pesos do índice centralizados em src/config/score.ts
 - Marés fora do escopo ativo (sem fonte gratuita viável)
 
-## Calibragem do índice (v1)
-- vento 0.30 | rajada 0.20 | pressão 0.25 | chuva 0.15 | nuvens 0.10
+## Calibragem do índice (v2)
+- vento 0.25 | rajada 0.17 | pressão 0.20 | chuva 0.12
+- nuvens 0.08 | lua 0.10 | luz 0.08
 - Limiares: favorável ≥70, atenção ≥40, abaixo disso desfavorável
-- Calibragem a refinar na Etapa 7 com dados históricos
+- Nome da fase da lua exibido igual ao card de astronomia (fonte única: moon.ts)
 
 ## Pendências conhecidas
 - Marés: aguardando fonte gratuita autorizada
@@ -51,9 +54,10 @@ Etapa 4 — Astronomia local
 - Atualizar Node 24.16.0 → 24.24.0 (opcional, não bloqueante)
 
 ## Próximo passo exato
-Etapa 4.1 — criar src/utils/sun.ts e src/utils/moon.ts com cálculo local
-de nascer/pôr do sol e fases da lua, mais o card de astronomia no Dashboard.
+Etapa 5.1 — tipos de previsão horária/diária e serviço Open-Meteo
+com os endpoints hourly e daily.
 
 ## Último commit
-b393eab — feat: indice de pesca com pesos configuraveis e card de destaque
+b393eab (Etapa 3) + ajustes da Etapa 4
 Repositório: https://github.com/wanderbritto/pesca-inteligente
+

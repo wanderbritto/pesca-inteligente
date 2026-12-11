@@ -9,7 +9,7 @@ import type {
   FatorIndice,
   IndicePesca,
 } from '../../types';
-import type { DadosAstronomicos } from '../../types/astronomy';
+import type { DadosAstronomicos, DadosLua } from '../../types/astronomy';
 
 /** Resultado interno de um fator: contribuição de -1 a 1 e o porquê. */
 interface AvaliacaoFator {
@@ -151,30 +151,31 @@ function avaliarNuvens(cobertura: number): AvaliacaoFator {
   };
 }
 
-function avaliarLua(iluminacao: number): AvaliacaoFator {
-  const percentual = Math.round(iluminacao * 100);
+function avaliarLua(lua: DadosLua): AvaliacaoFator {
+  const percentual = Math.round(lua.iluminacao * 100);
+  const nome = lua.nomeFase;
 
-  if (iluminacao <= 0.15) {
+  if (lua.iluminacao <= 0.15) {
     return {
       contribuicao: 1,
-      explicacao: `Lua nova (${percentual}% iluminada): noite escura, peixe menos pressionado.`,
+      explicacao: `${nome} (${percentual}% iluminada): noite escura, peixe menos pressionado.`,
     };
   }
-  if (iluminacao >= 0.85) {
+  if (lua.iluminacao >= 0.85) {
     return {
       contribuicao: 0.9,
-      explicacao: `Lua cheia (${percentual}% iluminada): forte movimentação ao amanhecer e ao anoitecer.`,
+      explicacao: `${nome} (${percentual}% iluminada): forte movimentação ao amanhecer e ao anoitecer.`,
     };
   }
-  if (iluminacao >= 0.4 && iluminacao <= 0.6) {
+  if (lua.iluminacao >= 0.4 && lua.iluminacao <= 0.6) {
     return {
       contribuicao: -0.4,
-      explicacao: `Lua em quarto (${percentual}% iluminada): fase de transição, atividade imprevisível.`,
+      explicacao: `${nome} (${percentual}% iluminada): fase de transição, atividade imprevisível.`,
     };
   }
   return {
     contribuicao: 0.2,
-    explicacao: `Lua em fase intermediária (${percentual}% iluminada): efeito discreto.`,
+    explicacao: `${nome} (${percentual}% iluminada): efeito discreto.`,
   };
 }
 
@@ -244,7 +245,7 @@ export function calcularIndice(
     { nome: 'Pressão', peso: PESOS_INDICE.pressao, avaliacao: avaliarPressao(condicoes.pressao) },
     { nome: 'Chuva', peso: PESOS_INDICE.chuva, avaliacao: avaliarChuva(condicoes.precipitacao) },
     { nome: 'Nuvens', peso: PESOS_INDICE.nuvens, avaliacao: avaliarNuvens(condicoes.coberturaNuvens) },
-    { nome: 'Lua', peso: PESOS_INDICE.lua, avaliacao: avaliarLua(astronomia.lua.iluminacao) },
+    { nome: 'Lua', peso: PESOS_INDICE.lua, avaliacao: avaliarLua(astronomia.lua) },
     { nome: 'Luz do dia', peso: PESOS_INDICE.luz, avaliacao: avaliarLuz(astronomia.horasDeLuz) },
   ];
 
