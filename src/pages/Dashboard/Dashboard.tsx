@@ -63,7 +63,7 @@ export default function Dashboard() {
         {estado.fase === 'ok' && (
           <>
             <ScoreCard
-              indice={calcularIndice(estado.dados)}
+              indice={calcularIndice(estado.dados, astronomia)}
               nomeLocal={LOCAL_PADRAO.nome}
             />
             <WeatherCard

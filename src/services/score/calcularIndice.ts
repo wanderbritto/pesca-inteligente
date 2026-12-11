@@ -1,5 +1,6 @@
 // Cálculo do índice de condições de pesca.
-// Função pura: recebe condições, devolve índice. Sem rede, sem estado.
+// Função pura: recebe condições e astronomia, devolve índice.
+// Sem rede, sem estado, sem efeitos colaterais.
 
 import { LIMIARES, PESOS_INDICE } from '../../config/score';
 import type {
@@ -8,6 +9,7 @@ import type {
   FatorIndice,
   IndicePesca,
 } from '../../types';
+import type { DadosAstronomicos } from '../../types/astronomy';
 
 /** Resultado interno de um fator: contribuição de -1 a 1 e o porquê. */
 interface AvaliacaoFator {
@@ -50,7 +52,7 @@ function avaliarRajada(rajada: number): AvaliacaoFator {
   if (rajada > 45) {
     return {
       contribuicao: -1,
-      explicacao: `Rajadas acima de 45 km/h: risco para embarcação pequena.`,
+      explicacao: 'Rajadas acima de 45 km/h: risco para embarcação pequena.',
     };
   }
   if (rajada > 35) {
@@ -121,10 +123,7 @@ function avaliarChuva(precipitacao: number): AvaliacaoFator {
       explicacao: `Garoa fina (${precipitacao.toFixed(1)} mm/h): costuma ativar a superfície.`,
     };
   }
-  return {
-    contribuicao: 1,
-    explicacao: 'Sem chuva no momento.',
-  };
+  return { contribuicao: 1, explicacao: 'Sem chuva no momento.' };
 }
 
 function avaliarNuvens(cobertura: number): AvaliacaoFator {
@@ -149,6 +148,60 @@ function avaliarNuvens(cobertura: number): AvaliacaoFator {
   return {
     contribuicao: 0.4,
     explicacao: `Céu limpo (${Math.round(cobertura)}%): sol direto, peixe busca água mais funda.`,
+  };
+}
+
+function avaliarLua(iluminacao: number): AvaliacaoFator {
+  const percentual = Math.round(iluminacao * 100);
+
+  if (iluminacao <= 0.15) {
+    return {
+      contribuicao: 1,
+      explicacao: `Lua nova (${percentual}% iluminada): noite escura, peixe menos pressionado.`,
+    };
+  }
+  if (iluminacao >= 0.85) {
+    return {
+      contribuicao: 0.9,
+      explicacao: `Lua cheia (${percentual}% iluminada): forte movimentação ao amanhecer e ao anoitecer.`,
+    };
+  }
+  if (iluminacao >= 0.4 && iluminacao <= 0.6) {
+    return {
+      contribuicao: -0.4,
+      explicacao: `Lua em quarto (${percentual}% iluminada): fase de transição, atividade imprevisível.`,
+    };
+  }
+  return {
+    contribuicao: 0.2,
+    explicacao: `Lua em fase intermediária (${percentual}% iluminada): efeito discreto.`,
+  };
+}
+
+function avaliarLuz(horas: number): AvaliacaoFator {
+  const h = horas.toFixed(1).replace('.', ',');
+
+  if (horas >= 13) {
+    return {
+      contribuicao: 1,
+      explicacao: `${h} h de luz: dia longo, ampla janela de pesca.`,
+    };
+  }
+  if (horas >= 12) {
+    return {
+      contribuicao: 0.7,
+      explicacao: `${h} h de luz: janela de pesca confortável.`,
+    };
+  }
+  if (horas >= 11) {
+    return {
+      contribuicao: 0.4,
+      explicacao: `${h} h de luz: dia na média do ano.`,
+    };
+  }
+  return {
+    contribuicao: 0.1,
+    explicacao: `${h} h de luz: dia curto, menos tempo em água.`,
   };
 }
 
@@ -180,14 +233,19 @@ function montarResumo(
   return abertura;
 }
 
-/** Calcula o índice de pesca a partir das condições atuais. */
-export function calcularIndice(condicoes: CondicoesAtuais): IndicePesca {
+/** Calcula o índice de pesca a partir das condições e da astronomia. */
+export function calcularIndice(
+  condicoes: CondicoesAtuais,
+  astronomia: DadosAstronomicos,
+): IndicePesca {
   const avaliacoes: Array<{ nome: string; peso: number; avaliacao: AvaliacaoFator }> = [
     { nome: 'Vento', peso: PESOS_INDICE.vento, avaliacao: avaliarVento(condicoes.vento.velocidade) },
     { nome: 'Rajada', peso: PESOS_INDICE.rajada, avaliacao: avaliarRajada(condicoes.vento.rajada) },
     { nome: 'Pressão', peso: PESOS_INDICE.pressao, avaliacao: avaliarPressao(condicoes.pressao) },
     { nome: 'Chuva', peso: PESOS_INDICE.chuva, avaliacao: avaliarChuva(condicoes.precipitacao) },
     { nome: 'Nuvens', peso: PESOS_INDICE.nuvens, avaliacao: avaliarNuvens(condicoes.coberturaNuvens) },
+    { nome: 'Lua', peso: PESOS_INDICE.lua, avaliacao: avaliarLua(astronomia.lua.iluminacao) },
+    { nome: 'Luz do dia', peso: PESOS_INDICE.luz, avaliacao: avaliarLuz(astronomia.horasDeLuz) },
   ];
 
   const fatores: FatorIndice[] = avaliacoes.map((item) => ({

@@ -3,15 +3,17 @@
 
 /**
  * Peso de cada fator no índice final. A soma deve ser 1.
- * Calibragem inicial baseada em prática de pesqueiro e literatura
- * de pesca costeira — será refinada na Etapa 7, com dados históricos.
+ * Calibragem v2: inclui lua e horas de luz.
+ * Será refinada na Etapa 7 com dados históricos.
  */
 export const PESOS_INDICE = {
-  vento: 0.3,
-  rajada: 0.2,
-  pressao: 0.25,
-  chuva: 0.15,
-  nuvens: 0.1,
+  vento: 0.25,
+  rajada: 0.17,
+  pressao: 0.2,
+  chuva: 0.12,
+  nuvens: 0.08,
+  lua: 0.1,
+  luz: 0.08,
 } as const;
 
 /** Faixas de corte da classificação final. */

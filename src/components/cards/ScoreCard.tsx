@@ -93,9 +93,10 @@ export default function ScoreCard({ indice, nomeLocal }: Props) {
         })}
       </div>
 
-      <p className="mt-5 text-xs text-slate-600">
-        Estimativa baseada em vento, rajada, pressão, chuva e nebulosidade.
-        Não substitui avisos oficiais da Marinha ou do INMET.
+            <p className="mt-5 text-xs text-slate-600">
+        Estimativa baseada em vento, rajada, pressão, chuva, nebulosidade,
+        fase da lua e horas de luz. Não substitui avisos oficiais da Marinha
+        ou do INMET.
       </p>
     </div>
   );
