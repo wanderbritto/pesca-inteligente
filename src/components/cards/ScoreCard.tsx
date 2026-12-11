@@ -64,7 +64,12 @@ export default function ScoreCard({ indice, nomeLocal }: Props) {
 
       <p className="mt-4 text-sm text-slate-300">{indice.resumo}</p>
 
-      <div className="mt-5 space-y-3">
+            <div className="mt-5 flex items-center justify-between text-xs text-slate-500">
+        <span>Fator</span>
+        <span>nota (50 = neutro)</span>
+      </div>
+
+      <div className="mt-2 space-y-3">
         {indice.fatores.map((fator) => {
           const percentual = Math.round(((fator.contribuicao + 1) / 2) * 100);
 
@@ -77,7 +82,7 @@ export default function ScoreCard({ indice, nomeLocal }: Props) {
                     peso {Math.round(fator.peso * 100)}%
                   </span>
                 </span>
-                <span className="text-slate-400">{percentual}</span>
+                <span className="font-mono text-slate-300">nota {percentual}</span>
               </div>
 
               <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-marinho-900">
@@ -93,10 +98,9 @@ export default function ScoreCard({ indice, nomeLocal }: Props) {
         })}
       </div>
 
-            <p className="mt-5 text-xs text-slate-600">
-        Estimativa baseada em vento, rajada, pressão, chuva, nebulosidade,
-        fase da lua e horas de luz. Não substitui avisos oficiais da Marinha
-        ou do INMET.
+      <p className="mt-4 text-xs text-slate-500">
+        A nota de cada fator vai de 0 a 100, onde 50 é neutro. O peso indica
+        quanto o fator influencia o índice final — não é a nota dele.
       </p>
     </div>
   );
