@@ -1,5 +1,5 @@
 // Cálculo do índice de condições de pesca.
-// Função pura: recebe condições e astronomia, devolve índice.
+// Função pura: recebe dados, devolve índice.
 // Sem rede, sem estado, sem efeitos colaterais.
 
 import { LIMIARES, PESOS_INDICE } from '../../config/score';
@@ -8,6 +8,7 @@ import type {
   CondicoesAtuais,
   FatorIndice,
   IndicePesca,
+  PrevisaoHora,
 } from '../../types';
 import type { DadosAstronomicos, DadosLua } from '../../types/astronomy';
 
@@ -15,6 +16,20 @@ import type { DadosAstronomicos, DadosLua } from '../../types/astronomy';
 interface AvaliacaoFator {
   contribuicao: number;
   explicacao: string;
+}
+
+/**
+ * Campos mínimos para calcular o índice.
+ * Desacopla o cálculo da origem do dado: serve para o agora e para cada hora.
+ */
+export interface EntradaIndice {
+  vento: number;
+  rajada: number;
+  pressao: number;
+  precipitacao: number;
+  coberturaNuvens: number;
+  lua: DadosLua;
+  horasDeLuz: number;
 }
 
 function avaliarVento(velocidade: number): AvaliacaoFator {
@@ -234,19 +249,16 @@ function montarResumo(
   return abertura;
 }
 
-/** Calcula o índice de pesca a partir das condições e da astronomia. */
-export function calcularIndice(
-  condicoes: CondicoesAtuais,
-  astronomia: DadosAstronomicos,
-): IndicePesca {
+/** Núcleo do cálculo: recebe os campos já extraídos, devolve o índice. */
+export function calcularIndiceDeEntrada(entrada: EntradaIndice): IndicePesca {
   const avaliacoes: Array<{ nome: string; peso: number; avaliacao: AvaliacaoFator }> = [
-    { nome: 'Vento', peso: PESOS_INDICE.vento, avaliacao: avaliarVento(condicoes.vento.velocidade) },
-    { nome: 'Rajada', peso: PESOS_INDICE.rajada, avaliacao: avaliarRajada(condicoes.vento.rajada) },
-    { nome: 'Pressão', peso: PESOS_INDICE.pressao, avaliacao: avaliarPressao(condicoes.pressao) },
-    { nome: 'Chuva', peso: PESOS_INDICE.chuva, avaliacao: avaliarChuva(condicoes.precipitacao) },
-    { nome: 'Nuvens', peso: PESOS_INDICE.nuvens, avaliacao: avaliarNuvens(condicoes.coberturaNuvens) },
-    { nome: 'Lua', peso: PESOS_INDICE.lua, avaliacao: avaliarLua(astronomia.lua) },
-    { nome: 'Luz do dia', peso: PESOS_INDICE.luz, avaliacao: avaliarLuz(astronomia.horasDeLuz) },
+    { nome: 'Vento', peso: PESOS_INDICE.vento, avaliacao: avaliarVento(entrada.vento) },
+    { nome: 'Rajada', peso: PESOS_INDICE.rajada, avaliacao: avaliarRajada(entrada.rajada) },
+    { nome: 'Pressão', peso: PESOS_INDICE.pressao, avaliacao: avaliarPressao(entrada.pressao) },
+    { nome: 'Chuva', peso: PESOS_INDICE.chuva, avaliacao: avaliarChuva(entrada.precipitacao) },
+    { nome: 'Nuvens', peso: PESOS_INDICE.nuvens, avaliacao: avaliarNuvens(entrada.coberturaNuvens) },
+    { nome: 'Lua', peso: PESOS_INDICE.lua, avaliacao: avaliarLua(entrada.lua) },
+    { nome: 'Luz do dia', peso: PESOS_INDICE.luz, avaliacao: avaliarLuz(entrada.horasDeLuz) },
   ];
 
   const fatores: FatorIndice[] = avaliacoes.map((item) => ({
@@ -270,4 +282,36 @@ export function calcularIndice(
     fatores,
     resumo: montarResumo(classificacao, fatores),
   };
+}
+
+/** Índice a partir das condições do momento. */
+export function calcularIndice(
+  condicoes: CondicoesAtuais,
+  astronomia: DadosAstronomicos,
+): IndicePesca {
+  return calcularIndiceDeEntrada({
+    vento: condicoes.vento.velocidade,
+    rajada: condicoes.vento.rajada,
+    pressao: condicoes.pressao,
+    precipitacao: condicoes.precipitacao,
+    coberturaNuvens: condicoes.coberturaNuvens,
+    lua: astronomia.lua,
+    horasDeLuz: astronomia.horasDeLuz,
+  });
+}
+
+/** Índice a partir de uma hora prevista. */
+export function calcularIndiceHora(
+  hora: PrevisaoHora,
+  astronomia: DadosAstronomicos,
+): IndicePesca {
+  return calcularIndiceDeEntrada({
+    vento: hora.vento.velocidade,
+    rajada: hora.vento.rajada,
+    pressao: hora.pressao,
+    precipitacao: hora.precipitacao,
+    coberturaNuvens: hora.coberturaNuvens,
+    lua: astronomia.lua,
+    horasDeLuz: astronomia.horasDeLuz,
+  });
 }
