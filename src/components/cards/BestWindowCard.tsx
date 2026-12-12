@@ -116,8 +116,8 @@ export default function BestWindowCard({ janelas, totalHoras, nomeLocal }: Props
       )}
 
       <p className="mt-4 text-xs text-slate-600">
-        Índice calculado hora a hora com os mesmos pesos do card principal.
-        Janelas vizinhas são agrupadas para não repetir o mesmo horário.
+        Considera apenas horários entre o nascer e o pôr do sol. Janelas
+        vizinhas são agrupadas para não repetir o mesmo horário.
       </p>
     </div>
   );
