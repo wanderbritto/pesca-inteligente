@@ -221,7 +221,7 @@ function avaliarLuz(horas: number): AvaliacaoFator {
   };
 }
 
-function classificar(pontuacao: number): Classificacao {
+export function classificar(pontuacao: number): Classificacao {
   if (pontuacao >= LIMIARES.favoravel) return 'favoravel';
   if (pontuacao >= LIMIARES.atencao) return 'atencao';
   return 'desfavoravel';

@@ -3,7 +3,7 @@
 
 import { calcularAstronomia } from '../astronomy/astronomia';
 import { calcularIndiceHora } from './calcularIndice';
-import type { Coordenada, IndicePesca, PrevisaoHoraria } from '../../types';
+import type { Coordenada, IndicePesca, PrevisaoHora, PrevisaoHoraria } from '../../types';
 
 /** Uma hora da previsão já com o índice calculado. */
 export interface HoraComIndice {
@@ -13,6 +13,18 @@ export interface HoraComIndice {
   eDia: boolean;
   /** Sol do dia daquela hora, para desenhar os marcadores no gráfico. */
   sol: { nascer: Date | null; por: Date | null };
+}
+
+/** Uma hora da previsão já com o índice calculado. */
+export interface HoraComIndice {
+  hora: Date;
+  indice: IndicePesca;
+  /** A hora cai entre o nascer e o pôr do sol. */
+  eDia: boolean;
+  /** Sol do dia daquela hora, para desenhar os marcadores no gráfico. */
+  sol: { nascer: Date | null; por: Date | null };
+  /** Dados brutos da hora, usados no resumo diário. */
+  dados: PrevisaoHora;
 }
 
 /**
@@ -37,6 +49,7 @@ export function calcularIndicesHorarios(
       indice: calcularIndiceHora(hora, astro),
       eDia: depoisDoNascer && antesDoPor,
       sol: { nascer, por },
+      dados: hora,
     };
   });
 }

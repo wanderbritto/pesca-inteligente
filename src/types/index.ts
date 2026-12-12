@@ -7,3 +7,4 @@ export type * from './score';
 export type * from './api';
 export type * from './astronomy';
 export type * from './forecast';
+export type * from './daily';
