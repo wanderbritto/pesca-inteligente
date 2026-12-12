@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 
 import Layout from '../components/layout/Layout';
 import Dashboard from '../pages/Dashboard/Dashboard';
@@ -13,6 +13,7 @@ export default function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Layout é a casca: envolve todas as páginas e desenha a navegação. */}
         <Route element={<Layout />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/condicoes" element={<Conditions />} />
@@ -22,6 +23,9 @@ export default function AppRoutes() {
           <Route path="/perfil" element={<Profile />} />
           <Route path="/creditos" element={<Credits />} />
         </Route>
+
+        {/* Endereço desconhecido volta para o início. */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

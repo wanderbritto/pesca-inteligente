@@ -7,11 +7,13 @@ export const APP = {
   fusoHorario: 'America/Sao_Paulo',
 } as const;
 
-// Localização padrão: Vitória - ES, área de testes do projeto.
+// Localização padrão: IBES, Vila Velha - ES.
+// O centro de Vitória ficava a ~4 km daqui e caía em outra célula do modelo,
+// que reportava 0 mm enquanto chovia. Coordenada do teste real.
 export const LOCAL_PADRAO = {
-  nome: 'Vitória - ES',
-  latitude: -20.3155,
-  longitude: -40.3128,
+  nome: 'Vila Velha - ES',
+  latitude: -20.281195,
+  longitude: -40.30121,
 } as const;
 
 // Validade do cache por tipo de dado, em minutos.

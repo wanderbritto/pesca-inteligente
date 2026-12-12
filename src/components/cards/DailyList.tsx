@@ -9,15 +9,15 @@ interface Props {
 const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
 const CORES_TEXTO: Record<Classificacao, string> = {
-  favoravel: 'text-emerald-400',
-  atencao: 'text-amber-400',
-  desfavoravel: 'text-red-400',
+  favoravel: 'text-emerald-300',
+  atencao: 'text-amber-300',
+  desfavoravel: 'text-red-300',
 };
 
 const CORES_BARRA: Record<Classificacao, string> = {
-  favoravel: 'bg-emerald-500',
-  atencao: 'bg-amber-500',
-  desfavoravel: 'bg-red-500',
+  favoravel: 'bg-emerald-400',
+  atencao: 'bg-amber-400',
+  desfavoravel: 'bg-red-400',
 };
 
 /** "Hoje", "Amanhã" ou "Sáb". */
@@ -27,11 +27,12 @@ function rotuloDia(data: Date, posicao: number): string {
   return DIAS_CURTOS[data.getDay()];
 }
 
+function doisDigitos(valor: number): string {
+  return String(valor).padStart(2, '0');
+}
+
 function dataCurta(data: Date): string {
-  return new Intl.DateTimeFormat('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-  }).format(data);
+  return `${doisDigitos(data.getDate())}/${doisDigitos(data.getMonth() + 1)}`;
 }
 
 function graus(valor: number): string {
@@ -41,73 +42,93 @@ function graus(valor: number): string {
 export default function DailyList({ dias }: Props) {
   if (dias.length === 0) {
     return (
-      <div className="rounded-xl border border-marinho-700 bg-marinho-800 p-6 text-sm text-slate-400">
+      <div className="vidro rounded-vidro p-6 text-sm text-slate-400">
         Sem previsão diária disponível.
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl border border-marinho-700 bg-marinho-800 p-4">
+    <div className="vidro rounded-vidro p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-2">
-        <p className="text-sm font-semibold text-slate-200">Próximos dias</p>
-        <p className="text-xs text-slate-500">
-          Índice = média das horas de luz
-        </p>
+        <p className="text-sm font-semibold text-slate-100">Próximos dias</p>
+        <p className="text-xs text-slate-500">Índice = média das horas de luz</p>
       </div>
 
-      <div className="mt-2 divide-y divide-marinho-700">
-        {dias.map((dia, i) => (
-          <div key={dia.data.toISOString()} className="py-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex min-w-0 items-baseline gap-2">
-                <span className="w-14 shrink-0 text-sm font-semibold text-slate-200">
-                  {rotuloDia(dia.data, i)}
-                </span>
-                <span className="shrink-0 text-xs text-slate-500">
-                  {dataCurta(dia.data)}
-                </span>
+      <div className="mt-2 divide-y divide-white/5">
+        {dias.map((dia, i) => {
+          const temIndice = dia.indice !== null;
+          const estiloTexto = dia.classificacao
+            ? CORES_TEXTO[dia.classificacao]
+            : 'text-slate-500';
+          const estiloBarra = dia.classificacao
+            ? CORES_BARRA[dia.classificacao]
+            : 'bg-slate-600';
+
+          return (
+            <div key={dia.data.toISOString()} className="py-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-baseline gap-2">
+                  <span className="w-14 shrink-0 text-sm font-semibold text-slate-100">
+                    {rotuloDia(dia.data, i)}
+                  </span>
+                  <span className="tabular shrink-0 text-xs text-slate-500">
+                    {dataCurta(dia.data)}
+                  </span>
+                </div>
+
+                <div className="flex shrink-0 items-baseline gap-3">
+                  <span className="tabular text-xs text-slate-400">
+                    {graus(dia.tempMinima)} / {graus(dia.tempMaxima)}
+                  </span>
+                  <span className="tabular text-xs text-slate-500">
+                    {dia.probabilidadeChuva}% chuva
+                  </span>
+                  <span
+                    className={`tabular w-8 text-right text-sm font-bold ${estiloTexto}`}
+                  >
+                    {temIndice ? dia.indice : '—'}
+                  </span>
+                </div>
               </div>
 
-              <div className="flex shrink-0 items-baseline gap-3">
-                <span className="text-xs text-slate-400">
-                  {graus(dia.tempMinima)} / {graus(dia.tempMaxima)}
-                </span>
-                <span className="text-xs text-slate-500">
-                  {dia.probabilidadeChuva}% chuva
-                </span>
-                <span className={`w-8 text-right text-sm font-bold ${CORES_TEXTO[dia.classificacao]}`}>
-                  {dia.indice}
-                </span>
-              </div>
+              {temIndice ? (
+                <div className="mt-2 flex items-center gap-3">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className={`h-full rounded-full ${estiloBarra}`}
+                      style={{ width: `${dia.indice}%` }}
+                    />
+                  </div>
+                  <span className="tabular shrink-0 text-xs text-slate-500">
+                    {dia.horasFavoraveis}/{dia.horasDeLuz} h favoráveis
+                  </span>
+                </div>
+              ) : (
+                <p className="mt-2 text-xs text-slate-500">
+                  Sem horas de luz restantes hoje — o índice volta amanhã, ao
+                  amanhecer.
+                </p>
+              )}
+
+              {dia.melhorHora && dia.melhorIndice !== null && (
+                <p className="mt-1 text-xs text-slate-500">
+                  Melhor horário:{' '}
+                  <span className="tabular text-slate-300">
+                    {doisDigitos(dia.melhorHora.getHours())}h
+                  </span>{' '}
+                  ({dia.melhorIndice})
+                  {dia.chuva > 0 && ` · ${dia.chuva.toFixed(1)} mm de chuva`}
+                  {dia.rajadaMaxima > 35 &&
+                    ` · rajada até ${Math.round(dia.rajadaMaxima)} km/h`}
+                </p>
+              )}
             </div>
-
-            <div className="mt-2 flex items-center gap-3">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-marinho-900">
-                <div
-                  className={`h-full rounded-full ${CORES_BARRA[dia.classificacao]}`}
-                  style={{ width: `${dia.indice}%` }}
-                />
-              </div>
-              <span className="shrink-0 text-xs text-slate-500">
-                {dia.horasFavoraveis}/{dia.horasDeLuz} h favoráveis
-              </span>
-            </div>
-
-            <p className="mt-1 text-xs text-slate-500">
-              Melhor horário:{' '}
-              <span className="text-slate-300">
-                {String(dia.melhorHora.getHours()).padStart(2, '0')}h
-              </span>{' '}
-              ({dia.melhorIndice})
-              {dia.chuva > 0 && ` · ${dia.chuva.toFixed(1)} mm de chuva`}
-              {dia.rajadaMaxima > 35 && ` · rajada até ${Math.round(dia.rajadaMaxima)} km/h`}
-            </p>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      <p className="mt-3 px-2 text-xs text-slate-600">
+      <p className="mt-3 px-2 text-xs text-slate-500">
         O primeiro e o último dia podem ter menos horas: a série começa na hora
         atual e termina no limite da previsão.
       </p>

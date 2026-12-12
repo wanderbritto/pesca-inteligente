@@ -1,17 +1,85 @@
 @import "tailwindcss";
 
 @theme {
+  /* Paleta base */
+  --color-marinho-950: #060f1c;
   --color-marinho-900: #0a1628;
   --color-marinho-800: #0f2038;
   --color-marinho-700: #16304f;
+  --color-marinho-600: #1e3f66;
+  --color-turquesa-600: #0d9488;
   --color-turquesa-500: #14b8a6;
   --color-turquesa-400: #2dd4bf;
+  --color-turquesa-300: #5eead4;
+
+  /* Vidro: a textura que imita o iOS, com opacidade controlada */
+  --color-vidro: rgb(255 255 255 / 0.07);
+  --color-vidro-forte: rgb(255 255 255 / 0.12);
+  --color-vidro-borda: rgb(255 255 255 / 0.10);
+  --color-vidro-borda-forte: rgb(255 255 255 / 0.18);
+
+  /* Céu: pares de cor de cada estado de fundo */
+  --color-ceu-noite-1: #070c18;
+  --color-ceu-noite-2: #16283f;
+  --color-ceu-dia-1: #16344f;
+  --color-ceu-dia-2: #3d6f96;
+  --color-ceu-nublado-1: #1b242d;
+  --color-ceu-nublado-2: #414e59;
+  --color-ceu-tarde-1: #251a33;
+  --color-ceu-tarde-2: #7a4a4e;
+
+  /* Tipografia: o índice é o herói da tela */
+  --text-indice: 5.5rem;
+  --text-indice--line-height: 1;
+  --text-indice--letter-spacing: -0.04em;
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1rem;
+  --text-micro--letter-spacing: 0.08em;
+
+  /* Formas */
+  --radius-vidro: 1.25rem;
+  --shadow-vidro: 0 8px 32px rgb(0 0 0 / 0.28);
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background-color: var(--color-marinho-900);
-  color: #e2e8f0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-marinho-950);
+    color: #e2e8f0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Números não devem "pular" de largura ao atualizar */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-turquesa-400);
+    outline-offset: 2px;
+  }
+}
+
+/* Cartão de vidro reutilizável: textura do iOS com contraste suficiente */
+@utility vidro {
+  background-color: var(--color-vidro);
+  border: 1px solid var(--color-vidro-borda);
+  backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: var(--shadow-vidro);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

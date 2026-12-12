@@ -22,10 +22,27 @@ export interface CondicoesAtuais {
   pressao: number;
   /** Cobertura de nuvens, de 0 a 100. */
   coberturaNuvens: number;
-  /** Precipitação acumulada na última hora, em mm. */
+  /**
+   * Intensidade da chuva agora, em mm por hora.
+   *
+   * A Open-Meteo entrega `current.precipitation` acumulado na janela `interval`
+   * (900 s = 15 min). O serviço normaliza para mm/h para que este campo use a
+   * mesma unidade de `PrevisaoHora.precipitacao` — senão o mesmo volume recebia
+   * notas diferentes no índice, dependendo de onde o dado veio.
+   */
   precipitacao: number;
   /** Código WMO do tempo (0 = céu limpo, 61 = chuva leve, etc.). */
   codigoTempo: number;
+  /**
+   * Chuva detectada agora, em mm/h: o maior valor entre `precipitacao` e a
+   * soma de `rain` + `showers`. Alguns eventos vêm só nas componentes, com o
+   * campo agregado zerado.
+   */
+  chuvaAgora?: number;
+  /** Soma da chuva prevista para os próximos 60 min, em mm. */
+  previsaoChuvaProximaHora?: number;
+  /** Momento previsto em que a chuva para; `null` quando não chove. */
+  chuvaTerminaEm?: Date | null;
   vento: {
     /** Velocidade média em km/h. */
     velocidade: number;

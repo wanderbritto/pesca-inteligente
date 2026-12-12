@@ -3,17 +3,12 @@
 
 import { calcularAstronomia } from '../astronomy/astronomia';
 import { calcularIndiceHora } from './calcularIndice';
-import type { Coordenada, IndicePesca, PrevisaoHora, PrevisaoHoraria } from '../../types';
-
-/** Uma hora da previsão já com o índice calculado. */
-export interface HoraComIndice {
-  hora: Date;
-  indice: IndicePesca;
-  /** A hora cai entre o nascer e o pôr do sol. */
-  eDia: boolean;
-  /** Sol do dia daquela hora, para desenhar os marcadores no gráfico. */
-  sol: { nascer: Date | null; por: Date | null };
-}
+import type {
+  Coordenada,
+  IndicePesca,
+  PrevisaoHora,
+  PrevisaoHoraria,
+} from '../../types';
 
 /** Uma hora da previsão já com o índice calculado. */
 export interface HoraComIndice {
@@ -54,6 +49,15 @@ export function calcularIndicesHorarios(
   });
 }
 
+/** Quantas horas de luz a série ainda cobre, a partir de um instante. */
+export function horasDeLuzRestantes(
+  janelas: HoraComIndice[],
+  instante: Date,
+): number {
+  return janelas.filter((j) => j.eDia && j.hora.getTime() >= instante.getTime())
+    .length;
+}
+
 /**
  * Escolhe as melhores janelas da série.
  * O retorno vem ordenado por pontuação: o primeiro item é sempre o melhor.
@@ -83,7 +87,9 @@ export function melhoresJanelas(
     const distancia = (hora: Date): number =>
       Math.abs(hora.getTime() - candidata.hora.getTime()) / 3_600_000;
 
-    const coladaEmAlguma = escolhidas.some((e) => distancia(e.hora) < separacaoMinimaHoras);
+    const coladaEmAlguma = escolhidas.some(
+      (e) => distancia(e.hora) < separacaoMinimaHoras,
+    );
 
     if (!coladaEmAlguma) {
       escolhidas.push(candidata);

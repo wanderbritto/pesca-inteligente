@@ -16,16 +16,26 @@ import type {
 interface RespostaBruta {
   current: {
     time: string;
+    /** Duração da janela de acumulação de `precipitation`, em segundos. */
+    interval?: number;
     temperature_2m: number;
     apparent_temperature: number;
     relative_humidity_2m: number;
     pressure_msl: number;
     cloud_cover: number;
     precipitation: number;
+    rain: number;
+    showers: number;
     weather_code: number;
     wind_speed_10m: number;
     wind_gusts_10m: number;
     wind_direction_10m: number;
+  };
+  /** Janelas de 15 min. Irmão de `current`, não filho. */
+  minutely_15?: {
+    time: string[];
+    precipitation: number[];
+    weather_code: number[];
   };
 }
 
@@ -36,11 +46,21 @@ const CAMPOS = [
   'pressure_msl',
   'cloud_cover',
   'precipitation',
+  'rain',
+  'showers',
   'weather_code',
   'wind_speed_10m',
   'wind_gusts_10m',
   'wind_direction_10m',
 ].join(',');
+
+const CAMPOS_MINUTO = ['precipitation', 'weather_code'].join(',');
+
+/** Quantas janelas de 15 min somam os próximos 60 minutos. */
+const JANELAS_PROXIMA_HORA = 4;
+
+/** Quantas janelas de 15 min pedimos à API. */
+const JANELAS_PEDIDAS = 8;
 
 export async function buscarCondicoesAtuais(
   local: Coordenada,
@@ -50,6 +70,8 @@ export async function buscarCondicoesAtuais(
     `?latitude=${local.latitude}` +
     `&longitude=${local.longitude}` +
     `&current=${CAMPOS}` +
+    `&minutely_15=${CAMPOS_MINUTO}` +
+    `&forecast_minutely_15=${JANELAS_PEDIDAS}` +
     '&timezone=America%2FSao_Paulo';
 
   const resultado = await buscarJson<RespostaBruta>(url, {
@@ -72,14 +94,52 @@ export async function buscarCondicoesAtuais(
     };
   }
 
+  // `current.precipitation` vem acumulado na janela `interval` (900 s = 15 min),
+  // enquanto `hourly.precipitation` vem em mm por hora. Normalizamos tudo para
+  // mm/h para que o mesmo limiar de `avaliarChuva` valha nas duas origens.
+  const intervalo = bruto.interval && bruto.interval > 0 ? bruto.interval : 900;
+  const paraHora = (mm: number | undefined) => ((mm ?? 0) * 3600) / intervalo;
+
+  const chuvaAgora = Math.max(
+    paraHora(bruto.precipitation),
+    paraHora((bruto.rain ?? 0) + (bruto.showers ?? 0)),
+  );
+
+  // Atenção: `minutely_15` é irmão de `current`, não filho dele.
+  const minuto = resultado.dados.minutely_15;
+  const janelas: number[] | undefined = minuto?.precipitation;
+
+  const previsaoChuvaProximaHora = janelas
+    ? janelas
+        .slice(0, JANELAS_PROXIMA_HORA)
+        .reduce((total: number, valor: number) => total + (valor ?? 0), 0)
+    : 0;
+
+  // Primeira janela de 15 min seca: quando a chuva deve parar.
+  // Só faz sentido se estiver chovendo agora.
+  let chuvaTerminaEm: Date | null = null;
+
+  if (chuvaAgora > 0 && janelas && minuto?.time) {
+    const indiceFim = janelas.findIndex((valor: number) => (valor ?? 0) === 0);
+    const momento = indiceFim >= 0 ? minuto.time[indiceFim] : undefined;
+
+    if (momento) {
+      chuvaTerminaEm = new Date(momento);
+    }
+  }
+
   const dados: CondicoesAtuais = {
     temperatura: bruto.temperature_2m,
     sensacaoTermica: bruto.apparent_temperature,
     umidade: bruto.relative_humidity_2m,
     pressao: bruto.pressure_msl,
     coberturaNuvens: bruto.cloud_cover,
-    precipitacao: bruto.precipitation,
+    // Já normalizado em mm/h, para bater com a previsão horária.
+    precipitacao: chuvaAgora,
     codigoTempo: bruto.weather_code,
+    chuvaAgora,
+    previsaoChuvaProximaHora,
+    chuvaTerminaEm,
     vento: {
       velocidade: bruto.wind_speed_10m,
       rajada: bruto.wind_gusts_10m,
