@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 
 import Layout from '../components/layout/Layout';
 import Dashboard from '../pages/Dashboard/Dashboard';
@@ -11,7 +11,10 @@ import Credits from '../pages/Credits/Credits';
 
 export default function AppRoutes() {
   return (
-    <BrowserRouter>
+    // HashRouter: o GitHub Pages é hospedagem estática e não devolve o
+    // index.html em rotas profundas. Com BrowserRouter, recarregar
+    // /condicoes dava 404. Com hash, a rota nunca chega ao servidor.
+    <HashRouter>
       <Routes>
         {/* Layout é a casca: envolve todas as páginas e desenha a navegação. */}
         <Route element={<Layout />}>
@@ -27,6 +30,6 @@ export default function AppRoutes() {
         {/* Endereço desconhecido volta para o início. */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </BrowserRouter>
+    </HashRouter>
   );
 }
