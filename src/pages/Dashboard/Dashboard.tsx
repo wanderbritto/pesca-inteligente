@@ -5,6 +5,7 @@ import BestWindowCard from '../../components/cards/BestWindowCard';
 import ScoreCard from '../../components/cards/ScoreCard';
 import WeatherCard from '../../components/cards/WeatherCard';
 import ChuvaManual from '../../components/ui/ChuvaManual';
+import ErrorBoundary from '../../components/ui/ErrorBoundary';
 import EstadoCarregando from '../../components/ui/EstadoCarregando';
 import EstadoErro from '../../components/ui/EstadoErro';
 import StatusDados from '../../components/ui/StatusDados';
@@ -116,30 +117,48 @@ export default function Dashboard() {
           />
         )}
 
+        {/*
+          Um ErrorBoundary por card: se um deles quebrar na renderização, os
+          outros continuam na tela e a faixa mostra qual falhou. Sem isso, um
+          erro de reconciliação (removeChild / <Text>) derruba o app inteiro.
+        */}
         {dados && condicoesEfetivas && (
           <div className="grid gap-4 lg:grid-cols-2">
-            <ScoreCard
-              indice={calcularIndice(condicoesEfetivas, astronomia, {
-                chuvaManual: relato !== null,
-              })}
-              nomeLocal={LOCAL_PADRAO.nome}
-            />
-            <WeatherCard
-              dados={dados.condicoes}
-              origem={dados.origem}
-              nomeLocal={LOCAL_PADRAO.nome}
-            />
-            <BestWindowCard
-              janelas={janelas}
-              totalHoras={dados.previsao?.horas.length ?? 0}
-              nomeLocal={LOCAL_PADRAO.nome}
-            />
-            <AstronomyCard dados={astronomia} />
+            <ErrorBoundary rotulo="ScoreCard">
+              <ScoreCard
+                indice={calcularIndice(condicoesEfetivas, astronomia, {
+                  chuvaManual: relato !== null,
+                })}
+                nomeLocal={LOCAL_PADRAO.nome}
+              />
+            </ErrorBoundary>
+
+            <ErrorBoundary rotulo="WeatherCard">
+              <WeatherCard
+                dados={dados.condicoes}
+                origem={dados.origem}
+                nomeLocal={LOCAL_PADRAO.nome}
+              />
+            </ErrorBoundary>
+
+            <ErrorBoundary rotulo="BestWindowCard">
+              <BestWindowCard
+                janelas={janelas}
+                totalHoras={dados.previsao?.horas.length ?? 0}
+                nomeLocal={LOCAL_PADRAO.nome}
+              />
+            </ErrorBoundary>
+
+            <ErrorBoundary rotulo="AstronomyCard">
+              <AstronomyCard dados={astronomia} />
+            </ErrorBoundary>
           </div>
         )}
 
         {fase !== 'carregando' && (
-          <ChuvaManual relato={relato} onReportar={reportar} onLimpar={limpar} />
+          <ErrorBoundary rotulo="ChuvaManual">
+            <ChuvaManual relato={relato} onReportar={reportar} onLimpar={limpar} />
+          </ErrorBoundary>
         )}
 
         {dados && !dados.previsao && (
