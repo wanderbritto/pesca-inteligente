@@ -12,6 +12,11 @@ import type {
 } from '../../types';
 import type { DadosAstronomicos, DadosLua } from '../../types/astronomy';
 
+/** Número com uma casa decimal e vírgula, como o resto do app. */
+function n1(valor: number): string {
+  return valor.toFixed(1).replace('.', ',');
+}
+
 /** Resultado interno de um fator: contribuição de -1 a 1 e o porquê. */
 interface AvaliacaoFator {
   contribuicao: number;
@@ -68,34 +73,34 @@ function avaliarVento(velocidade: number): AvaliacaoFator {
   if (velocidade > 35) {
     return {
       contribuicao: -1,
-      explicacao: `Vento muito forte (${velocidade.toFixed(1)} km/h): difícil manter posição e arremessar.`,
+      explicacao: `Vento muito forte (${n1(velocidade)} km/h): difícil manter posição e arremessar.`,
     };
   }
 
   if (velocidade > 25) {
     return {
       contribuicao: -0.3,
-      explicacao: `Vento forte (${velocidade.toFixed(1)} km/h): pesca desconfortável e arremesso impreciso.`,
+      explicacao: `Vento forte (${n1(velocidade)} km/h): pesca desconfortável e arremesso impreciso.`,
     };
   }
 
   if (velocidade > 18) {
     return {
       contribuicao: 0.5,
-      explicacao: `Vento moderado (${velocidade.toFixed(1)} km/h): incômodo, mas ainda pescável em abrigo.`,
+      explicacao: `Vento moderado (${n1(velocidade)} km/h): incômodo, mas ainda pescável em abrigo.`,
     };
   }
 
   if (velocidade >= 5) {
     return {
       contribuicao: 1,
-      explicacao: `Vento leve (${velocidade.toFixed(1)} km/h): movimenta a água e ajuda a disfarçar o pescador.`,
+      explicacao: `Vento leve (${n1(velocidade)} km/h): movimenta a água e ajuda a disfarçar o pescador.`,
     };
   }
 
   return {
     contribuicao: 0.3,
-    explicacao: `Quase sem vento (${velocidade.toFixed(1)} km/h): água parada, peixe mais desconfiado.`,
+    explicacao: `Quase sem vento (${n1(velocidade)} km/h): água parada, peixe mais desconfiado.`,
   };
 }
 
@@ -110,20 +115,20 @@ function avaliarRajada(rajada: number): AvaliacaoFator {
   if (rajada > 35) {
     return {
       contribuicao: -0.3,
-      explicacao: `Rajadas de ${rajada.toFixed(1)} km/h: instabilidade que atrapalha a linha.`,
+      explicacao: `Rajadas de ${n1(rajada)} km/h: instabilidade que atrapalha a linha.`,
     };
   }
 
   if (rajada > 25) {
     return {
       contribuicao: 0.5,
-      explicacao: `Rajadas de ${rajada.toFixed(1)} km/h: dentro do tolerável.`,
+      explicacao: `Rajadas de ${n1(rajada)} km/h: dentro do tolerável.`,
     };
   }
 
   return {
     contribuicao: 1,
-    explicacao: `Rajadas amenas (${rajada.toFixed(1)} km/h): condição estável.`,
+    explicacao: `Rajadas amenas (${n1(rajada)} km/h): condição estável.`,
   };
 }
 
@@ -186,21 +191,21 @@ function avaliarChuva(
   if (precipitacao > LIMIAR_FORTE) {
     return {
       contribuicao: -1,
-      explicacao: `Chuva forte (${precipitacao.toFixed(1)} mm/h): desconforto e água turva.`,
+      explicacao: `Chuva forte (${n1(precipitacao)} mm/h): desconforto e água turva.`,
     };
   }
 
   if (precipitacao > LIMIAR_MODERADA) {
     return {
       contribuicao: 0,
-      explicacao: `Chuva moderada (${precipitacao.toFixed(1)} mm/h): pesca possível, mas molhada.`,
+      explicacao: `Chuva moderada (${n1(precipitacao)} mm/h): pesca possível, mas molhada.`,
     };
   }
 
   if (precipitacao > 0) {
     return {
       contribuicao: 0.6,
-      explicacao: `Garoa fina (${precipitacao.toFixed(1)} mm/h): costuma ativar a superfície.`,
+      explicacao: `Garoa fina (${n1(precipitacao)} mm/h): costuma ativar a superfície.`,
     };
   }
 
@@ -277,7 +282,7 @@ function avaliarLua(lua: DadosLua): AvaliacaoFator {
  * "13,3 h de luz", horas que já tinham passado.
  */
 function avaliarLuz(horasRestantes: number): AvaliacaoFator {
-  const h = horasRestantes.toFixed(1).replace('.', ',');
+  const h = n1(horasRestantes);
 
   if (horasRestantes >= 8) {
     return {
@@ -395,7 +400,7 @@ export function calcularIndiceDeEntrada(entrada: EntradaIndice): IndicePesca {
 
   const resumo =
     bruta > teto
-      ? `${montarResumo(classificacao, fatores)} Pontuação limitada pela chuva (${entrada.precipitacao.toFixed(1)} mm/h).`
+      ? `${montarResumo(classificacao, fatores)} Pontuação limitada pela chuva (${n1(entrada.precipitacao)} mm/h).`
       : montarResumo(classificacao, fatores);
 
   return { pontuacao, classificacao, fatores, resumo };

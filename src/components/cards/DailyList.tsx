@@ -8,6 +8,9 @@ interface Props {
 
 const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
+/** Acima deste acumulado o dia ganha o selo âmbar de chuva. */
+const LIMIAR_CHUVA_DIA = 5;
+
 const CORES_TEXTO: Record<Classificacao, string> = {
   favoravel: 'text-emerald-300',
   atencao: 'text-amber-300',
@@ -19,6 +22,11 @@ const CORES_BARRA: Record<Classificacao, string> = {
   atencao: 'bg-amber-400',
   desfavoravel: 'bg-red-400',
 };
+
+/** Número com uma casa decimal e vírgula, como o resto do app. */
+function umaCasa(valor: number): string {
+  return valor.toFixed(1).replace('.', ',');
+}
 
 /** "Hoje", "Amanhã" ou "Sáb". */
 function rotuloDia(data: Date, posicao: number): string {
@@ -112,15 +120,26 @@ export default function DailyList({ dias }: Props) {
               )}
 
               {dia.melhorHora && dia.melhorIndice !== null && (
-                <p className="mt-1 text-xs text-slate-500">
-                  Melhor horário:{' '}
-                  <span className="tabular text-slate-300">
-                    {doisDigitos(dia.melhorHora.getHours())}h
-                  </span>{' '}
-                  ({dia.melhorIndice})
-                  {dia.chuva > 0 && ` · ${dia.chuva.toFixed(1)} mm de chuva`}
-                  {dia.rajadaMaxima > 35 &&
-                    ` · rajada até ${Math.round(dia.rajadaMaxima)} km/h`}
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                  <span>
+                    Melhor horário:{' '}
+                    <span className="tabular text-slate-300">
+                      {doisDigitos(dia.melhorHora.getHours())}h
+                    </span>{' '}
+                    ({dia.melhorIndice})
+                  </span>
+
+                  {dia.rajadaMaxima > 35 && (
+                    <span>· rajada até {Math.round(dia.rajadaMaxima)} km/h</span>
+                  )}
+
+                  {/* Acumulado do dia: o que decide se vale sair de casa.
+                      A probabilidade na linha de cima não diz o volume. */}
+                  {dia.chuva >= LIMIAR_CHUVA_DIA && (
+                    <span className="tabular rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-amber-200">
+                      {umaCasa(dia.chuva)} mm no dia
+                    </span>
+                  )}
                 </p>
               )}
             </div>
