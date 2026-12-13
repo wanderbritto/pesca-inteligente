@@ -48,7 +48,9 @@ export default function WeatherCard({ dados, origem, nomeLocal }: Props) {
         <Item rotulo="Umidade" valor={`${Math.round(dados.umidade)}%`} />
         <Item rotulo="Pressão" valor={`${Math.round(dados.pressao)} hPa`} />
         <Item rotulo="Nuvens" valor={`${Math.round(dados.coberturaNuvens)}%`} />
-        <Item rotulo="Chuva agora" valor={`${umaCasa(chuva)} mm/h`} />
+        {/* "Estimada" e não "agora": o Open-Meteo não mede, interpola modelo.
+            Sem essa palavra o card afirma 0,0 mm/h com cara de instrumento. */}
+        <Item rotulo="Chuva estimada" valor={`${umaCasa(chuva)} mm/h`} />
       </div>
 
       {termina && termina > new Date() && (
@@ -58,7 +60,8 @@ export default function WeatherCard({ dados, origem, nomeLocal }: Props) {
       )}
 
       <p className="mt-4 text-xs text-slate-500">
-        Medição de {horaCurta(dados.atualizadoEm)} · Open-Meteo
+        Estimativa de {horaCurta(dados.atualizadoEm)} · Open-Meteo · modelo de
+        grade (~11–27 km), não estação meteorológica
       </p>
     </div>
   );

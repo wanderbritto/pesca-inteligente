@@ -4,13 +4,16 @@ import AstronomyCard from '../../components/cards/AstronomyCard';
 import BestWindowCard from '../../components/cards/BestWindowCard';
 import ScoreCard from '../../components/cards/ScoreCard';
 import WeatherCard from '../../components/cards/WeatherCard';
+import ChuvaManual from '../../components/ui/ChuvaManual';
 import EstadoCarregando from '../../components/ui/EstadoCarregando';
 import EstadoErro from '../../components/ui/EstadoErro';
 import StatusDados from '../../components/ui/StatusDados';
 import { LOCAL_PADRAO } from '../../config/app';
+import { useChuvaManual } from '../../hooks/useChuvaManual';
 import { useConsulta } from '../../hooks/useConsulta';
 import { useOnline } from '../../hooks/useOnline';
 import { calcularAstronomia } from '../../services/astronomy/astronomia';
+import { aplicarRelato } from '../../services/chuvaManual';
 import { calcularIndice } from '../../services/score/calcularIndice';
 import { calcularIndicesHorarios, melhoresJanelas } from '../../services/score/previsaoIndice';
 import {
@@ -28,6 +31,7 @@ interface DadosDashboard {
 
 export default function Dashboard() {
   const online = useOnline();
+  const { relato, reportar, limpar } = useChuvaManual();
 
   // Condições são obrigatórias; previsão é complementar.
   const carregar = useCallback(async (): Promise<ResultadoApi<DadosDashboard>> => {
@@ -53,7 +57,16 @@ export default function Dashboard() {
 
   const { fase, dados, erro, atualizando, refazer } = useConsulta(carregar);
 
-  const astronomia = calcularAstronomia(new Date(), LOCAL_PADRAO);
+  // A astronomia precisa ser do mesmo dia da medição: o índice usa
+  // `atualizadoEm` para calcular a luz restante, e uma astronomia de
+  // outro dia faz a conta cair no vazio.
+  const referencia = dados?.condicoes.atualizadoEm ?? new Date();
+  const astronomia = calcularAstronomia(referencia, LOCAL_PADRAO);
+
+  // Relato manual tem prioridade sobre o modelo enquanto vale.
+  const condicoesEfetivas = dados
+    ? aplicarRelato(dados.condicoes, relato)
+    : null;
 
   const janelas = dados?.previsao
     ? melhoresJanelas(calcularIndicesHorarios(dados.previsao, LOCAL_PADRAO))
@@ -73,7 +86,7 @@ export default function Dashboard() {
           <StatusDados
             origem={dados.origem}
             atualizadoEm={dados.condicoes.atualizadoEm}
-                        significadoHora="medicao"
+            significadoHora="medicao"
             atualizando={atualizando}
             online={online}
             onAtualizar={refazer}
@@ -103,10 +116,12 @@ export default function Dashboard() {
           />
         )}
 
-        {dados && (
+        {dados && condicoesEfetivas && (
           <div className="grid gap-4 lg:grid-cols-2">
             <ScoreCard
-              indice={calcularIndice(dados.condicoes, astronomia)}
+              indice={calcularIndice(condicoesEfetivas, astronomia, {
+                chuvaManual: relato !== null,
+              })}
               nomeLocal={LOCAL_PADRAO.nome}
             />
             <WeatherCard
@@ -121,6 +136,10 @@ export default function Dashboard() {
             />
             <AstronomyCard dados={astronomia} />
           </div>
+        )}
+
+        {fase !== 'carregando' && (
+          <ChuvaManual relato={relato} onReportar={reportar} onLimpar={limpar} />
         )}
 
         {dados && !dados.previsao && (

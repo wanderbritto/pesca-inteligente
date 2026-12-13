@@ -39,10 +39,6 @@ export function useConsulta<T>(carregar: () => Promise<ResultadoApi<T>>): Estado
   useEffect(() => {
     let ativo = true;
 
-    if (tentativa > 0) {
-      setAtualizando(true);
-    }
-
     funcaoRef.current().then((resultado) => {
       if (!ativo) return;
 
@@ -65,9 +61,14 @@ export function useConsulta<T>(carregar: () => Promise<ResultadoApi<T>>): Estado
     };
   }, [tentativa]);
 
+  // `atualizando` é ligado AQUI, no manipulador do evento, e não dentro do
+  // efeito. setState síncrono no corpo do useEffect dispara renders em
+  // cascata — é o que a regra react-hooks/set-state-in-effect aponta.
+  // O desligamento continua no `.then`, que já é assíncrono.
   const refazer = useCallback(() => {
     // Sem isso, o "atualizar" devolveria o mesmo cache e pareceria travado.
     limparCache();
+    setAtualizando(true);
     setTentativa((n) => n + 1);
   }, []);
 

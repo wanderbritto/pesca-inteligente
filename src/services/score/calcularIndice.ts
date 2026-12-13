@@ -45,6 +45,8 @@ export interface EntradaIndice {
    * É o que importa para pescar: às 20h, "13,3 h de luz" não vale nada.
    */
   horasDeLuzRestantes?: number;
+  /** O valor de chuva veio de relato do usuário, não do modelo. */
+  chuvaManual?: boolean;
 }
 
 // --- Teto por chuva -------------------------------------------------------
@@ -178,14 +180,19 @@ function codigoIndicaChuva(codigo?: number): boolean {
   );
 }
 
-function avaliarChuva(
+function avaliarChuvaBase(
   precipitacao: number,
   codigoTempo?: number,
 ): AvaliacaoFator {
   const chove = precipitacao > 0 || codigoIndicaChuva(codigoTempo);
 
   if (!chove) {
-    return { contribuicao: 1, explicacao: 'Sem chuva no momento.' };
+    // "detectada pelo modelo" e não "0,0 mm/h": o app não mede, estima.
+    // Sem essa ressalva o card afirma seca com cara de instrumento.
+    return {
+      contribuicao: 1,
+      explicacao: 'Sem chuva detectada pelo modelo.',
+    };
   }
 
   if (precipitacao > LIMIAR_FORTE) {
@@ -214,6 +221,25 @@ function avaliarChuva(
     contribuicao: 0.2,
     explicacao:
       'Chuva indicada pelo código do tempo, com volume abaixo do que o modelo mede: trate como chuva fraca.',
+  };
+}
+
+/**
+ * Chuva com a marcação de origem quando o valor veio do relato do usuário.
+ * A contribuição é a mesma: um relato de garoa vale como garoa.
+ */
+function avaliarChuva(
+  precipitacao: number,
+  codigoTempo?: number,
+  manual = false,
+): AvaliacaoFator {
+  const base = avaliarChuvaBase(precipitacao, codigoTempo);
+
+  if (!manual || precipitacao <= 0) return base;
+
+  return {
+    ...base,
+    explicacao: `${base.explicacao} (relatado por você)`,
   };
 }
 
@@ -366,7 +392,11 @@ export function calcularIndiceDeEntrada(entrada: EntradaIndice): IndicePesca {
     {
       nome: 'Chuva',
       peso: PESOS_INDICE.chuva,
-      avaliacao: avaliarChuva(entrada.precipitacao, entrada.codigoTempo),
+      avaliacao: avaliarChuva(
+        entrada.precipitacao,
+        entrada.codigoTempo,
+        entrada.chuvaManual,
+      ),
     },
     {
       nome: 'Nuvens',
@@ -406,6 +436,15 @@ export function calcularIndiceDeEntrada(entrada: EntradaIndice): IndicePesca {
   return { pontuacao, classificacao, fatores, resumo };
 }
 
+/** Mesmo dia no calendário local. */
+function mesmoDiaLocal(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
 /**
  * Horas de luz ainda disponíveis a partir de um instante.
  * Antes do nascer devolve o dia inteiro; depois do pôr do sol, zero.
@@ -417,6 +456,13 @@ function horasRestantes(
 ): number {
   // Dia polar: sem nascer nem pôr, a duração total é a melhor referência.
   if (!sol.nascer || !sol.por) return horasDeLuz;
+
+  // Astronomia de um dia diferente do instante — dado de cache com data
+  // anterior, app aberto depois da meia-noite. Comparar seria enganoso:
+  // é assim que o instante "cai antes do nascer" e devolve o dia inteiro.
+  if (!mesmoDiaLocal(instante, sol.por)) {
+    return instante.getTime() > sol.por.getTime() ? 0 : horasDeLuz;
+  }
 
   const agora = instante.getTime();
 
@@ -430,8 +476,10 @@ function horasRestantes(
 export function calcularIndice(
   condicoes: CondicoesAtuais,
   astronomia: DadosAstronomicos,
+  opcoes?: { chuvaManual?: boolean },
 ): IndicePesca {
   return calcularIndiceDeEntrada({
+    chuvaManual: opcoes?.chuvaManual,
     vento: condicoes.vento.velocidade,
     rajada: condicoes.vento.rajada,
     pressao: condicoes.pressao,

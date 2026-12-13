@@ -62,6 +62,80 @@ const JANELAS_PROXIMA_HORA = 4;
 /** Quantas janelas de 15 min pedimos à API. */
 const JANELAS_PEDIDAS = 8;
 
+// --- Chuva vista por outros modelos --------------------------------------
+// O `best_match` erra chuva convectiva: a grade é de ~27 km e não existe
+// pluviômetro em Vila Velha. Em 12/12/2026, com 100% de nuvens e 92% de
+// umidade, ele devolvia 0,0 mm/h enquanto o ECMWF via 0,04 mm/h e código 51
+// na mesma coordenada. Uma segunda consulta, só com a precipitação, resolve
+// isso sem tocar na validação dos demais campos.
+
+/** Modelos consultados além do padrão. */
+const MODELOS_ALTERNATIVOS = ['ecmwf_ifs025', 'meteofrance_seamless'].join(',');
+
+/** Resposta de uma consulta multi-modelo: `current` pode vir sufixado. */
+interface RespostaBrutaModelos {
+  current?: Record<string, unknown>;
+}
+
+/**
+ * Valores numéricos de uma variável em `current`.
+ * Aceita as duas formas que a Open-Meteo devolve: campo único
+ * (`precipitation`) ou sufixado por modelo (`precipitation_ecmwf_ifs025`).
+ * Assim não dependemos do nome exato de cada chave.
+ */
+function valoresPorPrefixo(
+  objeto: Record<string, unknown>,
+  prefixo: string,
+): number[] {
+  const valores: number[] = [];
+
+  for (const [chave, valor] of Object.entries(objeto)) {
+    if (typeof valor !== 'number') continue;
+    if (chave !== prefixo && !chave.startsWith(`${prefixo}_`)) continue;
+    valores.push(valor);
+  }
+
+  return valores;
+}
+
+/**
+ * Chuva agora segundo os modelos alternativos, em mm/h.
+ * Devolve `null` quando a consulta falha — o chamador mantém o valor padrão.
+ */
+async function buscarChuvaMultimodelo(
+  local: Coordenada,
+): Promise<number | null> {
+  const url =
+    'https://api.open-meteo.com/v1/forecast' +
+    `?latitude=${local.latitude}` +
+    `&longitude=${local.longitude}` +
+    '&current=precipitation' +
+    `&models=${MODELOS_ALTERNATIVOS}` +
+    '&timezone=America%2FSao_Paulo';
+
+  const resultado = await buscarJson<RespostaBrutaModelos>(url, {
+    minutosCache: CACHE_MINUTOS.condicoesAtuais,
+  });
+
+  if (!resultado.ok || !resultado.dados.current) {
+    return null;
+  }
+
+  const chuvas = valoresPorPrefixo(resultado.dados.current, 'precipitation');
+
+  if (chuvas.length === 0) {
+    return null;
+  }
+
+  // A janela vem em `interval`, que também pode estar sufixado.
+  // Sem ele, assume 900 s (15 min), o padrão do `current`.
+  const intervalos = valoresPorPrefixo(resultado.dados.current, 'interval');
+  const intervalo = intervalos.find((valor) => valor > 0) ?? 900;
+
+  // Cada modelo devolve mm na janela: convertemos todos para mm/h.
+  return Math.max(...chuvas) * (3600 / intervalo);
+}
+
 export async function buscarCondicoesAtuais(
   local: Coordenada,
 ): Promise<ResultadoApi<CondicoesAtuais>> {
@@ -74,9 +148,14 @@ export async function buscarCondicoesAtuais(
     `&forecast_minutely_15=${JANELAS_PEDIDAS}` +
     '&timezone=America%2FSao_Paulo';
 
-  const resultado = await buscarJson<RespostaBruta>(url, {
-    minutosCache: CACHE_MINUTOS.condicoesAtuais,
-  });
+  // As duas consultas saem juntas: se a multi-modelo falhar, devolve null e
+  // seguimos com o `best_match` como antes.
+  const [resultado, chuvaAlternativa] = await Promise.all([
+    buscarJson<RespostaBruta>(url, {
+      minutosCache: CACHE_MINUTOS.condicoesAtuais,
+    }),
+    buscarChuvaMultimodelo(local),
+  ]);
 
   if (!resultado.ok) {
     return resultado;
@@ -100,10 +179,17 @@ export async function buscarCondicoesAtuais(
   const intervalo = bruto.interval && bruto.interval > 0 ? bruto.interval : 900;
   const paraHora = (mm: number | undefined) => ((mm ?? 0) * 3600) / intervalo;
 
-  const chuvaAgora = Math.max(
+  const chuvaDoModeloPadrao = Math.max(
     paraHora(bruto.precipitation),
     paraHora((bruto.rain ?? 0) + (bruto.showers ?? 0)),
   );
+
+  // O maior entre o modelo padrão e os alternativos: se algum vê chuva,
+  // o app mostra chuva. Modelos concordando em zero mantém zero.
+  const chuvaAgora =
+    chuvaAlternativa !== null
+      ? Math.max(chuvaDoModeloPadrao, chuvaAlternativa)
+      : chuvaDoModeloPadrao;
 
   // Atenção: `minutely_15` é irmão de `current`, não filho dele.
   const minuto = resultado.dados.minutely_15;
